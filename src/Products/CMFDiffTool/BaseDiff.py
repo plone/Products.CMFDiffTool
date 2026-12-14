@@ -74,7 +74,21 @@ class BaseDiff:
         return translate(msg)
 
 
+def check_field_name(field):
+    """Refuse field names that must never be read from content.
+
+    Only plain, public attribute names are allowed: no private or special
+    names (``_foo``, ``__getattribute__``), and only strings.
+    """
+    if not isinstance(field, str) or field.startswith("_"):
+        raise AttributeError(field)
+
+
 def _getValue(ob, field, field_name, convert_to_str=True):
+    # computeDiff and createChangeSet are public and the diff objects are
+    # readable by restricted code, so a field name must never give access to
+    # private or special attributes such as __getattribute__.
+    check_field_name(field)
     # Check for the attribute without acquisition.  If it's there,
     # grab it *with* acquisition, so things like ComputedAttribute
     # will work

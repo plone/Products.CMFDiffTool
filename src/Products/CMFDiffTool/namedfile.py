@@ -1,5 +1,6 @@
 from AccessControl.class_init import InitializeClass
 from plone.namedfile import NamedFile
+from Products.CMFDiffTool.BaseDiff import check_field_name
 from Products.CMFDiffTool.BinaryDiff import BinaryDiff
 from Products.CMFDiffTool.ListDiff import ListDiff
 from Products.CMFDiffTool.TextDiff import TextDiff
@@ -52,6 +53,7 @@ class NamedFileBinaryDiff(BinaryDiff):
         self.schemata = schemata or "default"
         self.field_name = field_name or field
 
+        check_field_name(field)
         old_field = getattr(obj1, field)
         new_field = getattr(obj2, field)
 
