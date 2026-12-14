@@ -14,6 +14,7 @@ from zope.i18n import translate
 from zope.interface import implementer
 
 import Acquisition
+import inspect
 
 
 @implementer(IDifference)
@@ -78,9 +79,10 @@ def check_field_name(field):
     """Refuse field names that must never be read from content.
 
     Only plain, public attribute names are allowed: no private or special
-    names (``_foo``, ``__getattribute__``), and only strings.
+    names (``_foo``, ``__getattribute__``), no names containing a double
+    underscore (``foo__roles__``), and only strings.
     """
-    if not isinstance(field, str) or field.startswith("_"):
+    if not isinstance(field, str) or field.startswith("_") or "__" in field:
         raise AttributeError(field)
 
 
@@ -111,6 +113,12 @@ def _getValue(ob, field, field_name, convert_to_str=True):
         value = value()
     except (AttributeError, TypeError):
         pass
+
+    # A method that could not be called without arguments, such as
+    # unrestrictedTraverse, must not be handed out: restricted code could
+    # call it without any security check.
+    if inspect.isroutine(value):
+        raise AttributeError(field)
 
     new_value = value
     if isinstance(value, list) or isinstance(value, tuple):

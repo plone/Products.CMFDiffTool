@@ -153,6 +153,22 @@ class TestDiffToolSecurity(BaseDXTestCase):
                 self.p_diff.setDiffField(TEST_CONTENT_TYPE_ID, name, "Field Diff")
         self.assertEqual(self.p_diff.getDiffForPortalType(TEST_CONTENT_TYPE_ID), {})
 
+    def test_set_diff_field_refuses_double_underscore_names(self):
+        for name in ("manage_delObjects__roles__", "foo__bar"):
+            with self.assertRaises(BadRequest, msg=name):
+                self.p_diff.setDiffField(TEST_CONTENT_TYPE_ID, name, "Field Diff")
+        self.assertEqual(self.p_diff.getDiffForPortalType(TEST_CONTENT_TYPE_ID), {})
+
+    def test_compute_diff_refuses_methods_needing_arguments(self):
+        # A method that cannot be called without arguments must not end up
+        # in the diff, where restricted code could call it unchecked.
+        self.p_diff.setDiffField(
+            TEST_CONTENT_TYPE_ID, "unrestrictedTraverse", "Field Diff"
+        )
+        doc = self.portal[self.portal.invokeFactory(TEST_CONTENT_TYPE_ID, "doc")]
+        with self.assertRaises(AttributeError):
+            self.p_diff.computeDiff(doc, doc)
+
     def test_set_diff_field_refuses_non_string_names(self):
         with self.assertRaises(BadRequest):
             self.p_diff.setDiffField(TEST_CONTENT_TYPE_ID, 1, "Field Diff")
@@ -160,7 +176,9 @@ class TestDiffToolSecurity(BaseDXTestCase):
     def test_compute_diff_ignores_private_fields_already_stored(self):
         # A private field name stored by an older, unpatched version must not
         # hand out attributes: computing the diff refuses it.
-        self.p_diff._pt_diffs = {TEST_CONTENT_TYPE_ID: {"__getattribute__": "Field Diff"}}
+        self.p_diff._pt_diffs = {
+            TEST_CONTENT_TYPE_ID: {"__getattribute__": "Field Diff"}
+        }
         doc = self.portal[self.portal.invokeFactory(TEST_CONTENT_TYPE_ID, "doc")]
         with self.assertRaises(AttributeError):
             self.p_diff.computeDiff(doc, doc)
