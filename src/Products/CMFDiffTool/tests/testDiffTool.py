@@ -3,9 +3,13 @@
 #
 
 from plone.app.testing import PLONE_INTEGRATION_TESTING
+from plone.app.testing import setRoles
+from plone.app.testing import TEST_USER_ID
 from Products.CMFCore.utils import getToolByName
 from Products.CMFDiffTool.CMFDiffTool import registerDiffType
 from Products.CMFDiffTool.CMFDiffTool import unregisterDiffType
+from Products.CMFDiffTool.testing import TEST_CONTENT_TYPE_ID
+from Products.CMFDiffTool.tests.BaseTestCase import BaseDXTestCase
 from unittest import TestCase
 from zExceptions import BadRequest
 
@@ -110,3 +114,62 @@ class TestDiffTool(TestCase):
     def beforeTearDown(self):
         # Undo changes that don't get rolled back (i.e. module level changes)
         unregisterDiffType(DummyDiff)
+
+
+class TestDiffToolSecurity(BaseDXTestCase):
+    """Security of the portal_diff tool"""
+
+    def setUp(self):
+        super().setUp()
+        setRoles(self.portal, TEST_USER_ID, ["Manager"])
+        self.p_diff = getToolByName(self.portal, "portal_diff")
+        self.p_diff._pt_diffs = {}
+
+    def test_methods_require_manage_portal(self):
+        from AccessControl import getSecurityManager
+        from AccessControl.SecurityManagement import newSecurityManager
+        from AccessControl.SecurityManagement import noSecurityManager
+        from AccessControl.users import nobody
+        from zExceptions import Unauthorized
+
+        newSecurityManager(None, nobody)
+        try:
+            sm = getSecurityManager()
+            for name in (
+                "setDiffField",
+                "manage_addDiffField",
+                "manage_editDiffFields",
+            ):
+                with self.assertRaises(Unauthorized, msg=name):
+                    sm.validate(
+                        self.p_diff, self.p_diff, name, getattr(self.p_diff, name)
+                    )
+        finally:
+            noSecurityManager()
+
+    def test_set_diff_field_refuses_private_names(self):
+        for name in ("__getattribute__", "_foo", "__class__"):
+            with self.assertRaises(BadRequest, msg=name):
+                self.p_diff.setDiffField(TEST_CONTENT_TYPE_ID, name, "Field Diff")
+        self.assertEqual(self.p_diff.getDiffForPortalType(TEST_CONTENT_TYPE_ID), {})
+
+    def test_set_diff_field_refuses_non_string_names(self):
+        with self.assertRaises(BadRequest):
+            self.p_diff.setDiffField(TEST_CONTENT_TYPE_ID, 1, "Field Diff")
+
+    def test_compute_diff_ignores_private_fields_already_stored(self):
+        # A private field name stored by an older, unpatched version must not
+        # hand out attributes: computing the diff refuses it.
+        self.p_diff._pt_diffs = {TEST_CONTENT_TYPE_ID: {"__getattribute__": "Field Diff"}}
+        doc = self.portal[self.portal.invokeFactory(TEST_CONTENT_TYPE_ID, "doc")]
+        with self.assertRaises(AttributeError):
+            self.p_diff.computeDiff(doc, doc)
+
+    def test_compute_diff_still_works(self):
+        self.p_diff.setDiffField(TEST_CONTENT_TYPE_ID, "title", "Field Diff")
+        portal = self.portal
+        one = portal[portal.invokeFactory(TEST_CONTENT_TYPE_ID, "one", title="Old")]
+        two = portal[portal.invokeFactory(TEST_CONTENT_TYPE_ID, "two", title="New")]
+        diff = self.p_diff.computeDiff(one, two)[0]
+        self.assertEqual((diff.oldValue, diff.newValue), ("Old", "New"))
+        self.assertFalse(diff.same)
