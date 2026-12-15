@@ -11,6 +11,7 @@ from plone.base.utils import safe_hasattr
 from Products.CMFCore.permissions import ManagePortal
 from Products.CMFCore.utils import registerToolInterface
 from Products.CMFCore.utils import UniqueObject
+from Products.CMFDiffTool.BaseDiff import check_field_name
 from Products.CMFDiffTool.ChangeSet import BaseChangeSet
 from Products.CMFDiffTool.interfaces import IDiffTool
 from Products.PageTemplates.PageTemplateFile import PageTemplateFile
@@ -41,6 +42,8 @@ class CMFDiffTool(UniqueObject, SimpleItem):
     security.declareProtected(ManagePortal, "manage_difftypes")  # NOQA
     manage_difftypes = PageTemplateFile("zpt/editCMFDiffTool", globals())
 
+    security.declareProtected(ManagePortal, "manage_editDiffFields")  # NOQA
+
     def manage_editDiffFields(self, updates, REQUEST=None):
         """Edit the portal type fields"""
 
@@ -57,13 +60,15 @@ class CMFDiffTool(UniqueObject, SimpleItem):
         if REQUEST:
             return self.manage_difftypes(manage_tabs_message="Diff mappings updated")
 
-    security.declareProtected(ManagePortal, "listDiffTypes")  # NOQA
+    security.declareProtected(ManagePortal, "manage_addDiffField")  # NOQA
 
     def manage_addDiffField(self, pt_name, field, diff, REQUEST=None):
         """Add a new diff field from the ZMI"""
         self.setDiffField(pt_name, field, diff)
         if REQUEST:
             return self.manage_difftypes(manage_tabs_message="Field added")
+
+    security.declareProtected(ManagePortal, "setDiffField")  # NOQA
 
     def setDiffField(self, pt_name, field, diff):
         """
@@ -72,15 +77,19 @@ class CMFDiffTool(UniqueObject, SimpleItem):
         if pt_name not in self.portal_types.listContentTypes():
             raise BadRequest("Error: invalid portal type")
 
-        elif not field:
+        if not field:
             raise BadRequest("Error: no field specified")
 
-        elif diff not in self.listDiffTypes():
+        try:
+            check_field_name(field)
+        except AttributeError:
+            raise BadRequest("Error: invalid field name")
+
+        if diff not in self.listDiffTypes():
             raise BadRequest("Error: invalid diff type")
 
-        else:
-            self._pt_diffs.setdefault(pt_name, {})[field] = diff
-            self._p_changed = 1
+        self._pt_diffs.setdefault(pt_name, {})[field] = diff
+        self._p_changed = 1
 
     #  Interface fulfillment
     security.declareProtected(ManagePortal, "listDiffTypes")  # NOQA
