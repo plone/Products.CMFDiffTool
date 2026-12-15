@@ -8,6 +8,24 @@ Changelog
 
 .. towncrier release notes start
 
+5.0.2 (2026-12-15)
+------------------
+
+Bug fixes:
+
+
+- Fix missing permission check on ``portal_diff.setDiffField``, refuse private field names when reading attributes for a diff, and never hand out methods as diff values.
+  See GHSA-6647-rh6j-733p.
+  [plone devs]
+
+
+Internal:
+
+
+- Update configuration files.
+  [plone devs]
+
+
 5.0.1 (2026-11-03)
 ------------------
 
