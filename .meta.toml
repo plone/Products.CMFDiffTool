@@ -6,7 +6,7 @@ template = "default"
 commit-id = "2.14.0"
 
 [pyproject]
-dependencies_ignores = "['plone.namedfile', 'plone.dexterity', 'plone.app.textfield']"
+dependencies_ignores = "['plone.namedfile', 'plone.dexterity', 'plone.app.textfield', 'setuptools']"
 codespell_ignores = "alo,"
 
 [tox]
