@@ -2,7 +2,6 @@ from pathlib import Path
 from setuptools import find_packages
 from setuptools import setup
 
-
 version = "4.0.7.dev0"
 
 long_description = (
@@ -19,23 +18,22 @@ setup(
     # https://pypi.org/classifiers/
     classifiers=[
         "Development Status :: 5 - Production/Stable",
-        "Programming Language :: Python :: 3.8",
         "Programming Language :: Python :: 3.9",
         "Programming Language :: Python :: 3.10",
         "Programming Language :: Python :: 3.11",
         "Programming Language :: Python :: 3.12",
+        "Programming Language :: Python :: 3.13",
         "Framework :: Plone",
         "Framework :: Plone :: 6.0",
         "Framework :: Plone :: 6.1",
         "Framework :: Plone :: Core",
-        "License :: OSI Approved :: GNU General Public License (GPL)",
         "Topic :: Internet :: WWW/HTTP",
     ],
     keywords="Diff Plone",
     author="Brent Hendricks",
     author_email="plone-developers@lists.sourceforge.net",
-    url="https://github.com/plone/Products.CMFDiffTool",
-    license="GPL",
+    project_urls={"Source": "https://github.com/plone/Products.CMFDiffTool"},
+    license_expression="GPL-2.0-or-later",
     packages=find_packages("src"),
     namespace_packages=["Products"],
     package_dir={"": "src"},
@@ -49,7 +47,7 @@ setup(
             "zope.intid",
         ]
     ),
-    python_requires=">=3.8",
+    python_requires=">=3.9",
     install_requires=[
         "Products.GenericSetup",
         "Products.PortalTransforms",
