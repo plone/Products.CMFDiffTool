@@ -1,3 +1,0 @@
-Drop support for Python 3.8, and declare support for Python 3.13.
-Plone 6.0 and 6.1 already need Python 3.9 or higher.
-[maurits]

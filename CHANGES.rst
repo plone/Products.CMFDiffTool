@@ -8,6 +8,24 @@ Changelog
 
 .. towncrier release notes start
 
+4.0.7 (2026-12-23)
+------------------
+
+Bug fixes:
+
+
+- Drop support for Python 3.8, and declare support for Python 3.13.
+  Plone 6.0 and 6.1 already need Python 3.9 or higher.
+  [maurits]
+
+
+Internal:
+
+
+- Update configuration files.
+  [plone devs]
+
+
 4.0.6 (2026-12-15)
 ------------------
 
